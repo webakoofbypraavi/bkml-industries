@@ -4,6 +4,8 @@ import tailwind from "@tailwindcss/vite";
 import { paths, products, site, meta } from "./src/content";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { adminApi, adminConfigFromEnv } from "./src/admin-api";
+import { loadEnv } from "vite";
 const routes = [...paths, ...products.map((p) => p.path)];
 function render(html: string, path: string) {
   const { title, description, url, schema } = meta(path);
@@ -12,7 +14,9 @@ function render(html: string, path: string) {
     `<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:image" content="${site}/hero-plant1920.webp"><script type="application/ld+json">${JSON.stringify(schema)}</script>`,
   );
 }
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  return {
   build: {
     rolldownOptions: {
       output: { codeSplitting: { groups: [{ name: "scroll", test: /node_modules[\\/]gsap/ }] } },
@@ -20,6 +24,7 @@ export default defineConfig({
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [
+    adminApi(adminConfigFromEnv(env)),
     react(),
     tailwind(),
     {
@@ -42,4 +47,5 @@ export default defineConfig({
       },
     },
   ],
+  };
 });

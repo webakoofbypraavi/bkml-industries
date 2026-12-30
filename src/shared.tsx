@@ -1,7 +1,7 @@
 ﻿import { createContext, useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Phone, Mail, MapPin } from "lucide-react";
-import { address, phones, email, products } from "./content";
+import { address, phones, email, products, site, mapLocationUrl } from "./content";
 export const Inquiry = createContext((subject: string) => {});
 export function Quote({ subject = "", children = "Request a Quote", style = "btn" }) {
   const open = useContext(Inquiry);
@@ -34,23 +34,53 @@ export function Photo({
   );
 }
 export const maps = "https://maps.google.com/maps?q=" + encodeURIComponent(address);
-export function Contacts() {
+export function Contacts({ includeWebsite = false, sequence = "default" }: { includeWebsite?: boolean; sequence?: "default" | "contact" } = {}) {
+  const phoneItems = phones.map((p) => (
+    <a key={p} href={"tel:" + p.replace(" ", "")}>
+      <Phone />
+      {p}
+    </a>
+  ));
+  const emailItem = (
+    <a key="email" href={"mailto:" + email}>
+      <Mail />
+      {email}
+    </a>
+  );
+  const websiteItem = includeWebsite ? (
+    <a key="website" href={site} target="_blank" rel="noreferrer">
+      <ArrowUpRight />
+      bkmlindustries.com
+    </a>
+  ) : null;
+  const addressItem = (
+    <a key="address" href={mapLocationUrl} target="_blank" rel="noreferrer">
+      <MapPin />
+      {address}
+    </a>
+  );
   return (
-    <div className="contacts">
-      {phones.map((p) => (
-        <a key={p} href={"tel:" + p.replace(" ", "")}>
-          <Phone />
-          {p}
-        </a>
-      ))}
-      <a href={"mailto:" + email}>
-        <Mail />
-        {email}
-      </a>
-      <a href={maps}>
-        <MapPin />
-        {address}
-      </a>
+    <div className={sequence === "contact" ? "contacts contacts-contact-sequence" : "contacts"}>
+      {sequence === "contact" ? (
+        <>
+          {emailItem}
+          {websiteItem}
+          {addressItem}
+          <div className="contact-phone-row">
+            <Phone aria-hidden="true" />
+            <span className="contact-phone-numbers">
+              {phones.map((phone, index) => (
+                <span key={phone}>
+                  <a href={"tel:" + phone.replace(" ", "")}>{phone}</a>
+                  {index < phones.length - 1 && <span aria-hidden="true"> / </span>}
+                </span>
+              ))}
+            </span>
+          </div>
+        </>
+      ) : (
+        <>{phoneItems}{emailItem}{websiteItem}{addressItem}</>
+      )}
     </div>
   );
 }
@@ -101,7 +131,7 @@ export function Form({ subject = "" }) {
             name={name}
             type={["text", "text", "email", "tel"][i]}
             pattern={i === 3 ? "[+]?[0-9]{7,15}" : i < 2 ? ".*\\S.*" : undefined}
-            placeholder={i === 3 ? "+918600773509" : ""}
+            placeholder={i === 3 ? "+91" : ""}
             maxLength={120}
           />
         </label>

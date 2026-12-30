@@ -5,7 +5,9 @@ import { ArrowUp, ArrowUpRight, Menu, X, ChevronDown } from "lucide-react";
 import { MotionConfig, motion } from "framer-motion";
 import { meta, paths, nav, sectors, services, products } from "./content";
 import { Quote, Inquiry, Form, Contacts } from "./shared";
+import Preloader from "./Preloader";
 import Home from "./Home";
+import AdminPreview from "./AdminPreview";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource-variable/inter/index.css";
 import "./site.css";
@@ -14,22 +16,36 @@ const Pages = lazy(() => import("./Pages")),
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <img src="/icon.png" alt="" />
-      <span>
-        BKML<small>INDUSTRIES</small>
-      </span>
+      <img src="/bkml_logo.jpeg" alt="BKML Industries" />
     </Link>
   );
 }
 function App() {
   const { pathname, hash, key } = useLocation(),
     path = pathname.replace(/\/$/, "") || "/";
+  const isAdminPreview = path.startsWith("/admin");
   const [request, increment] = useState(0);
   const [menu, toggle] = useState(false),
     [solid, scroll] = useState(false),
     [drop, expand] = useState(false),
     [subject, select] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  const preloaderShown = useRef(false);
+  const [showPreloader, setShowPreloader] = useState(false);
+  useLayoutEffect(() => {
+    if (path !== "/" || isAdminPreview || preloaderShown.current) return;
+    try {
+      if (window.sessionStorage.getItem("bkml-home-preloader-shown-v3")) {
+        preloaderShown.current = true;
+        return;
+      }
+      window.sessionStorage.setItem("bkml-home-preloader-shown-v3", "1");
+    } catch {
+      // The in-memory guard still prevents repeats when storage is unavailable.
+    }
+    preloaderShown.current = true;
+    setShowPreloader(true);
+  }, [isAdminPreview, path]);
   useLayoutEffect(() => {
     toggle(false);
     expand(false);
@@ -61,6 +77,7 @@ function App() {
       }}
     >
       <header
+        style={{ display: isAdminPreview ? "none" : undefined }}
         className={solid || menu ? "solid" : ""}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -127,13 +144,15 @@ function App() {
       <Suspense fallback={<main className="pad wrap">Loading…</main>}>
         <motion.main key={key} initial={{ opacity: 0.75 }} animate={{ opacity: 1 }}>
           <Routes>
+            <Route path="/admin/*" element={<AdminPreview />} />
             <Route path="/" element={<Home />} />
             <Route path="/products/*" element={<Catalogue path={path} />} />
             <Route path="*" element={<Pages path={path} hash={hash} />} />
           </Routes>
         </motion.main>
       </Suspense>
-      <footer>
+      {showPreloader && <Preloader onComplete={() => setShowPreloader(false)} />}
+      <footer style={{ display: isAdminPreview ? "none" : undefined }}>
         <svg className="wave" viewBox="0 0 100 10" preserveAspectRatio="none">
           <path fill="#159e9c" d="M0 3Q25 12 55 5T100 2V10H0Z" />
           <path fill="#062d52" d="M0 4Q25 12 55 6T100 4V10H0Z" />
@@ -167,20 +186,38 @@ function App() {
               <Contacts />
             </div>
           </div>
-          <div className="between">
-            <small>© {new Date().getFullYear()} BKML Industries</small>
+          <div className="footer-legal">
             <Link to="/privacy">Privacy Policy</Link>
-            <Link to="/terms">Terms of Use</Link>
-            <button
-              aria-label="Back to top"
-              className="circle"
-              onClick={() => window.scrollTo(0, 0)}
-            >
-              <ArrowUp />
-            </button>
+            <small>
+              Copyright © 2027 All Rights Reserved by BKML Industries. Designed by{" "}
+              <a href="https://webakoof.com" target="_blank" rel="noreferrer">
+                Webakoof
+              </a>
+              .
+            </small>
           </div>
         </div>
       </footer>
+      {!isAdminPreview && (
+        <div className="site-floating-actions">
+          <a
+            className="whatsapp-float"
+            href="https://wa.me/918600773509"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Chat with BKML Industries on WhatsApp"
+          >
+            <img src="/whatsapp_icon.png" alt="" />
+          </a>
+          <button
+            aria-label="Back to top"
+            className="circle site-back-to-top"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <ArrowUp />
+          </button>
+        </div>
+      )}
       <dialog ref={dialog} onClose={() => select("")}>
         <div className="between">
           <h2>Request a Quote</h2>

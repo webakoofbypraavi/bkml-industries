@@ -85,6 +85,7 @@ export const products = rows.map((r) => {
   };
 });
 export const site = "https://bkmlindustries.com";
+export const mapLocationUrl = "https://share.google/iOOpnVEmdEnuhwgtm";
 export function meta(path: string) {
   const p = products.find((p) => p.path === path),
     i = paths.indexOf(path),

@@ -1,107 +1,77 @@
-﻿import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
-// Decorative glass model, independent of the catalogue's chemical identities.
-const atoms = [
-  [235, 247, 72],
-  [130, 128, 44],
-  [376, 164, 54],
-  [148, 370, 48],
-  [358, 360, 30],
-  [61, 186, 20],
-  [196, 55, 22],
-  [436, 238, 24],
-  [68, 320, 21],
-  [267, 435, 18],
+// Abstract chemical network, intentionally decorative rather than a real molecule.
+const nodes = [
+  { x: 248, y: 246, r: 25, tone: "teal" },
+  { x: 151, y: 190, r: 14, tone: "white" },
+  { x: 342, y: 180, r: 17, tone: "gold" },
+  { x: 358, y: 286, r: 12, tone: "white" },
+  { x: 256, y: 354, r: 16, tone: "teal" },
+  { x: 135, y: 310, r: 10, tone: "gold" },
+  { x: 80, y: 128, r: 8, tone: "teal" },
+  { x: 419, y: 112, r: 9, tone: "teal" },
+  { x: 434, y: 354, r: 8, tone: "gold" },
+  { x: 190, y: 430, r: 9, tone: "white" },
+  { x: 62, y: 408, r: 7, tone: "teal" },
 ] as const;
+
 const bonds = [
-  [0, 1],
-  [0, 2],
-  [0, 3],
-  [0, 4],
-  [1, 5],
-  [1, 6],
-  [2, 7],
-  [3, 8],
-  [3, 9],
+  [0, 1], [0, 2], [0, 3], [0, 4], [0, 5],
+  [1, 6], [2, 7], [3, 8], [4, 9], [5, 10],
+  [1, 5], [2, 3], [3, 4], [4, 5],
 ] as const;
+
+const tone = {
+  teal: { stroke: "#43e4d4", fill: "#35d3c322" },
+  gold: { stroke: "#f7b54a", fill: "#f7b54a22" },
+  white: { stroke: "#f4fbff", fill: "#f4fbff20" },
+};
+
 export function Molecule({ scene, paused }: { scene: number; paused: boolean }) {
   const reduce = useReducedMotion();
   return (
     <div className="model" aria-hidden="true">
       <motion.svg
         viewBox="0 0 500 500"
-        animate={{ rotate: reduce ? 0 : [0, 42, -32][scene]!, scale: scene === 1 ? 0.92 : 1 }}
+        animate={{ rotate: reduce ? 0 : [0, 5, -4][scene]!, scale: scene === 1 ? 0.94 : 1 }}
         transition={{ duration: reduce ? 0 : 1.4, ease: [0.22, 1, 0.36, 1] }}
       >
-        <defs>
-          {["#00c2c6", "#ff9213", "#8bccff"].map((color, i) => (
-            <radialGradient id={"glass" + i} key={color} cx="39%" cy="32%" r="70%">
-              <stop stopColor="#e6ffff" stopOpacity=".58" />
-              <stop offset=".25" stopColor={color} stopOpacity=".62" />
-              <stop offset=".62" stopColor="#021c32" stopOpacity=".87" />
-              <stop offset=".83" stopColor={color} stopOpacity=".88" />
-              <stop offset=".95" stopColor="#fff" />
-              <stop offset="1" stopColor={color} />
-            </radialGradient>
-          ))}
-          <radialGradient id="shine">
-            <stop stopColor="white" />
-            <stop offset="1" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <g className="drift" style={{ animationPlayState: paused ? "paused" : "running" }}>
-          <circle
-            cx="250"
-            cy="250"
-            r="226"
+        <g className={`drift ${paused || reduce ? "is-paused" : ""}`} style={{ animationPlayState: paused || reduce ? "paused" : "running" }}>
+          <path
+            d="M250 51 414 145 414 334 250 429 86 334 86 145Z"
             fill="none"
-            stroke="white"
-            strokeOpacity=".42"
-            strokeDasharray="1 7"
-            strokeWidth="2"
+            stroke="#eafaff"
+            strokeOpacity=".14"
+            strokeWidth="1.5"
+            strokeDasharray="3 9"
           />
-          {bonds.map(([a, b]) => (
-            <g key={b}>
-              {[16, 12, 4].map((width, k) => (
-                <line
-                  key={width}
-                  x1={atoms[a][0]}
-                  y1={atoms[a][1]}
-                  x2={atoms[b][0]}
-                  y2={atoms[b][1]}
-                  stroke={["#eaffff99", "#04263bda", "#b9edff"][k]}
-                  strokeWidth={width}
-                />
-              ))}
-            </g>
+          <circle cx="248" cy="246" r="72" fill="none" stroke="#43e4d4" strokeOpacity=".14" strokeWidth="1" />
+          <circle cx="248" cy="246" r="108" fill="none" stroke="#eafaff" strokeOpacity=".1" strokeWidth="1" strokeDasharray="2 10" />
+          {bonds.map(([a, b], index) => (
+            <line
+              key={`${a}-${b}`}
+              className="bond-line"
+              style={{ animationDelay: `${index * 90}ms` }}
+              x1={nodes[a].x}
+              y1={nodes[a].y}
+              x2={nodes[b].x}
+              y2={nodes[b].y}
+              stroke={index % 4 === 0 ? "#43e4d4" : "#eafaff"}
+              strokeOpacity={index < 5 ? ".72" : ".38"}
+              strokeWidth={index < 5 ? "2" : "1.5"}
+              strokeLinecap="round"
+            />
           ))}
-          {atoms.map(([x, y, r], i) => (
-            <g key={i} transform={`translate(${x} ${y}) scale(${r / 100})`}>
-              <circle
-                r="99"
-                stroke="#f0ffff"
-                strokeWidth="2"
-                fill={"url(#glass" + ((i + scene) % 3) + ")"}
-              />
-              <ellipse
-                cx="-40"
-                cy="-56"
-                rx="43"
-                ry="17"
-                transform="rotate(-35 -40 -56)"
-                fill="url(#shine)"
-              />
-              <path
-                d="M-76 -33 Q-60 -76 -14 -82 M32 77 Q72 64 81 25"
-                stroke="white"
-                strokeOpacity=".8"
-                strokeWidth="4"
-                fill="none"
-                strokeLinecap="round"
-              />
-              <circle cx="53" cy="-62" r="6" fill="white" />
-            </g>
-          ))}
+          {nodes.map((node, index) => {
+            const colors = tone[node.tone];
+            return (
+              <g className={index === 0 ? "atom-node atom-core" : "atom-node"} key={`${node.x}-${node.y}`}>
+                <circle cx={node.x} cy={node.y} r={node.r + (index === 0 ? 8 : 5)} fill="none" stroke={colors.stroke} strokeOpacity={index === 0 ? ".3" : ".2"} strokeWidth="1" />
+                <circle cx={node.x} cy={node.y} r={node.r} fill={colors.fill} stroke={colors.stroke} strokeOpacity={index === 0 ? ".96" : ".78"} strokeWidth={index === 0 ? "2.5" : "1.75"} />
+                {index === 0 && <circle cx={node.x} cy={node.y} r="5" fill="#e8fffb" fillOpacity=".92" />}
+              </g>
+            );
+          })}
         </g>
       </motion.svg>
     </div>

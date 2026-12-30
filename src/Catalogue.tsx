@@ -15,10 +15,10 @@ function Lab() {
 function Links({ p }: { p: Product }) {
   return (
     <div className="actions">
-      <Link className="textlink" to={p.path}>
+      <Link className="product-card-link product-details-link" to={p.path}>
         View Details ↗
       </Link>
-      <Quote subject={p.name} style="textlink" />
+      <Quote subject={p.name} style="product-card-link product-quote-link" />
     </div>
   );
 }

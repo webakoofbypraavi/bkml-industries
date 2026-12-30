@@ -9,8 +9,6 @@ import {
   ArrowLeft,
   ArrowDown,
   ArrowUpRight,
-  Pause,
-  Play,
   ShieldCheck,
   Truck,
   Tags,
@@ -44,16 +42,14 @@ const slides = [
 ] as const;
 function Hero() {
   const reduced = useReducedMotion();
-  const [i, choose] = useState(0),
-    [paused, pause] = useState(!!reduced);
+  const [i, choose] = useState(0);
   const [, headline, body, cta] = slides[i]!;
   useEffect(() => {
-    if (paused) return;
-    const t = setTimeout(() => choose((i + 1) % 3), 7500);
+    if (reduced) return;
+    const t = setTimeout(() => choose((i + 1) % 3), 5000);
     return () => clearTimeout(t);
-  }, [paused, i]);
+  }, [reduced, i]);
   function go(j: number) {
-    pause(true);
     choose((j + 3) % 3);
   }
   return (
@@ -69,12 +65,6 @@ function Hero() {
         e.currentTarget.style.setProperty("--tiltY", (e.clientX / box.width - 0.5) * 36 + "deg");
       }}
       aria-label="Chemical supply highlights"
-      onPointerDown={(e) => {
-        if (!(e.target as Element).closest(".controls")) pause(true);
-      }}
-      onFocus={(e) => {
-        if (!e.target.closest(".controls")) pause(true);
-      }}
     >
       <div className="scene">
         {slides.map(([id, , , , alt], j) => (
@@ -83,7 +73,7 @@ function Hero() {
           </div>
         ))}
       </div>
-      <Molecule scene={i} paused={paused} />
+      <Molecule scene={i} paused={!!reduced} />
       <div className="wrap heroCopy">
         <div className="eyebrow">Chemicals for a Brighter Tomorrow</div>
         <div key={i}>
@@ -134,13 +124,10 @@ function Hero() {
             <button key={id} aria-current={i === j} onClick={() => go(j)}>
               <small>0{j + 1}</small>
               {["Supply", "Specialty", "Logistics"][j]}
-              {i === j && <i style={{ animationPlayState: paused ? "paused" : "running" }} />}
+              {i === j && <i />}
             </button>
           ))}
         </div>
-        <button aria-label={paused ? "Play" : "Pause"} onClick={() => pause(!paused)}>
-          {paused ? <Play size={16} /> : <Pause size={16} />}
-        </button>
         <button className="circle" aria-label="Previous" onClick={() => go(i - 1)}>
           <ArrowLeft />
         </button>
@@ -151,29 +138,42 @@ function Hero() {
     </section>
   );
 }
-export function Introduction() {
+export function Introduction({ showApproach = true }: { showApproach?: boolean }) {
   return (
     <>
       <section id="intro" className="wrap pad pair reveal">
         <div>
           <div className="eyebrow">About BKML Industries</div>
           <h2>Chemicals for a Brighter Tomorrow</h2>
-          <p className="whitespace-pre-line">{intro}</p>
+          <div className="about-copy">
+            {intro.split(/\n{2,}/).map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
           {location.pathname === "/" && (
             <Link className="textlink" to="/about">
               Know More About Us <ArrowRight />
             </Link>
           )}
         </div>
-        <Photo id="hero-lab" alt="Laboratory flasks and solutions" />
+        <picture>
+          <img
+            src="/about_lab.png"
+            alt="Scientist examining a chemical sample in a laboratory"
+            loading="lazy"
+          />
+        </picture>
       </section>
-      <section className="wrap pad reveal">
+      {showApproach && <section id="why-bkml" className="wrap pad reveal">
         <div className="eyebrow">Our business approach</div>
         <h2>Why Choose BKML Industries</h2>
         <div className="features">
           {[ShieldCheck, Tags, Truck].map((Icon, i) => (
             <article key={i}>
-              <Icon />
+              <div className="feature-card-top">
+                <span className="feature-number">0{i + 1}</span>
+                <span className="feature-icon"><Icon /></span>
+              </div>
               <h3>{["Quality Products", "Competitive Pricing", "Timely Delivery"][i]}</h3>
               <p>
                 {
@@ -187,7 +187,7 @@ export function Introduction() {
             </article>
           ))}
         </div>
-      </section>
+      </section>}
     </>
   );
 }
@@ -226,6 +226,41 @@ function Stories() {
     </section>
   );
 }
+const customers = [
+  ["Huntsman", "/huntsman.png"],
+  ["Aditya Birla", "/Aditya_Birla_Grop.webp"],
+  ["HÜTTENES-ALBERTUS", "/HA group.png"],
+  ["Atul Ltd.", "/atul ltd.png"],
+  ["Basant Agro", "/basantagro.webp"],
+  ["Shree Agro", "/logoo.png"],
+] as const;
+
+function Customers() {
+  return (
+    <section className="customers-section pad" aria-labelledby="customers-heading">
+      <div className="wrap reveal">
+        <div className="eyebrow">Built on trusted partnerships</div>
+        <h2 id="customers-heading">Our Customers</h2>
+        <p className="customers-subtitle">
+          Trusted by leading companies across the chemical and industrial sectors.
+        </p>
+      </div>
+      <div className="customer-marquee" role="region" aria-label="Our customers">
+        <div className="customer-track">
+          {[0, 1].map((copy) => (
+            <div className="customer-group" key={copy} aria-hidden={copy === 1}>
+              {customers.map(([name, src]) => (
+                <div className="customer-logo" key={name}>
+                  <img src={src} alt={copy === 0 ? name : ""} loading="lazy" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 export default function Home() {
   useLayoutEffect(() => {
     const mm = gsap.matchMedia();
@@ -260,7 +295,7 @@ export default function Home() {
     <>
       <Hero />
       <Introduction />
-      <section className="tint">
+      <section className="tint home-services-section">
         <div className="wrap pad reveal">
           <div className="eyebrow">How we help</div>
           <h2>Our Services</h2>
@@ -281,6 +316,7 @@ export default function Home() {
         </div>
       </section>
       <Stories />
+      <Customers />
     </>
   );
 }
