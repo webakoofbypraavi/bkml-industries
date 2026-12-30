@@ -23,7 +23,7 @@ const bonds = [
 
 const tone = {
   teal: { stroke: "#43e4d4", fill: "#35d3c322" },
-  gold: { stroke: "#f7b54a", fill: "#f7b54a22" },
+  gold: { stroke: "#F7A317", fill: "#F7A31722" },
   white: { stroke: "#f4fbff", fill: "#f4fbff20" },
 };
 

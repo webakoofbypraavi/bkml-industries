@@ -22,7 +22,7 @@ productCategories.forEach((category, index) => productCategoryColumns[index % 3]
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <img src="/bkml_logo_nav.png" alt="BKML Industries" />
+      <img src="/bkml_logo_transparent.png" alt="BKML Industries" />
     </Link>
   );
 }
@@ -36,6 +36,7 @@ function App() {
   const [menu, toggle] = useState(false),
     [solid, scroll] = useState(false),
     [drop, expand] = useState(false),
+    [mobileCategoryOpen, setMobileCategoryOpen] = useState<string | null>(null),
     [searchOpen, setSearchOpen] = useState(false),
     [searchQuery, setSearchQuery] = useState(""),
     [subject, select] = useState("");
@@ -81,6 +82,7 @@ function App() {
       mobileDrawer.current?.querySelector<HTMLElement>("button, a, summary")?.focus();
     } else if (menuWasOpen.current) {
       menuToggle.current?.focus();
+      setMobileCategoryOpen(null);
     }
     menuWasOpen.current = menu;
   }, [menu]);
@@ -306,7 +308,15 @@ function App() {
                     View All Products
                   </Link>
                   {productCategories.map((category) => (
-                    <details className="mobile-category-accordion" key={category.name}>
+                    <details
+                      className="mobile-category-accordion"
+                      key={category.name}
+                      open={mobileCategoryOpen === category.name}
+                      onToggle={(event) => {
+                        if (event.currentTarget.open) setMobileCategoryOpen(category.name);
+                        else if (mobileCategoryOpen === category.name) setMobileCategoryOpen(null);
+                      }}
+                    >
                       <summary>{category.name}</summary>
                       {category.items.map((product) => (
                         <Link key={product.path} to={product.path} onClick={() => toggle(false)}>

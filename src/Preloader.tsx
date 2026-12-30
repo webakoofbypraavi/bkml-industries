@@ -19,7 +19,7 @@ export default function Preloader({ onComplete }: { onComplete: () => void }) {
 
   return (
     <div className="bkml-preloader" aria-hidden="true">
-      <img className="preloader-logo" src="/bkml_logo_transparent.png" alt="" />
+      <img className="preloader-logo" src="/bkml_logo_transparent.png" alt="BKML Industries" />
     </div>
   );
 }

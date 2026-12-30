@@ -123,7 +123,7 @@ export function meta(path: string) {
           email,
           telephone: phones,
           address,
-          logo: site + "/logo.png",
+          logo: site + "/bkml_logo_transparent.png",
         },
         {
           "@type": "BreadcrumbList",
