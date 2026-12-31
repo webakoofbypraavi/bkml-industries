@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
@@ -13,7 +13,6 @@ import {
   FlaskConical,
   Globe2,
   Image,
-  LayoutDashboard,
   Menu,
   MessageSquareText,
   Package,
@@ -26,7 +25,6 @@ import {
 } from "lucide-react";
 
 const menu = [
-  ["Dashboard", LayoutDashboard],
   ["Home Page Banners", Image],
   ["Products", Package],
   ["Product Categories", Boxes],
@@ -117,8 +115,7 @@ type ProductForm = typeof blankProduct;
 function BrandMark() {
   return (
     <div className="admin-brand">
-      <img src="/icon.png" alt="" />
-      <span>BKML <small>INDUSTRIES</small></span>
+      <img src="/bkml_logo_transparent.png" alt="BKML Industries" />
     </div>
   );
 }
@@ -197,11 +194,13 @@ function dateLabel(value: string) {
 function ProductEditor({
   product,
   categories,
+  focusImage = false,
   onCancel,
   onSaved,
 }: {
   product: Product | null;
   categories: Category[];
+  focusImage?: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -217,14 +216,20 @@ function ProductEditor({
     } as ProductForm;
   });
   const [busy, setBusy] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("Basic information");
+  const imageFileInput = useRef<HTMLInputElement>(null);
+  const uploadButton = useRef<HTMLButtonElement>(null);
   const set = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => setForm((old) => ({ ...old, [key]: value }));
   const groups = ["Basic information", "Technical details", "Documents & display", "SEO"];
+  useEffect(() => {
+    if (focusImage) uploadButton.current?.focus();
+  }, [focusImage]);
   const sections: Record<string, Array<[keyof ProductForm, string, string?]>> = {
     "Basic information": [
       ["name", "Product name *"], ["alternate_name", "Alternate / common name"], ["cas_number", "CAS number"],
-      ["category_id", "Product category"], ["image_url", "Product image URL"], ["short_description", "Short description"], ["detailed_description", "Detailed description"],
+      ["category_id", "Product category"], ["short_description", "Short description"], ["detailed_description", "Detailed description"],
     ],
     "Technical details": [
       ["chemical_formula", "Chemical formula"], ["molecular_weight", "Molecular weight"], ["grade", "Grade"], ["purity", "Purity"],
@@ -254,6 +259,30 @@ function ProductEditor({
     }
   }
 
+  async function uploadImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Image must be 10 MB or smaller.");
+      return;
+    }
+    setUploadingImage(true);
+    setError("");
+    try {
+      const upload = new FormData();
+      upload.append("image", file);
+      const response = await fetch("/api/admin/product-image", { method: "POST", body: upload });
+      const result = await response.json() as { url?: string; message?: string };
+      if (!response.ok || !result.url) throw new Error(result.message || "Could not upload this image.");
+      set("image_url", result.url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not upload this image.");
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   return <form className="admin-product-form" onSubmit={submit}>
     <div className="admin-form-tabs">{groups.map((group) => <button type="button" className={tab === group ? "active" : ""} key={group} onClick={() => setTab(group)}>{group}</button>)}</div>
     {error && <div className="admin-data-error" role="alert">{error}</div>}
@@ -266,7 +295,10 @@ function ProductEditor({
       </label>)}
       {tab === "Documents & display" && <div className="admin-form-toggles"><label><input type="checkbox" checked={form.is_featured} onChange={(event) => set("is_featured", event.target.checked)} /> Featured product</label><label><input type="checkbox" checked={form.is_active} onChange={(event) => set("is_active", event.target.checked)} /> Active on website</label></div>}
     </div>
-    {tab === "Basic information" && form.image_url && <div className="admin-image-preview"><img src={form.image_url} alt={form.image_alt || form.name || "Product preview"} /><span>Image preview</span></div>}
+    {tab === "Basic information" && <div className="admin-image-upload-field">
+      <div className="admin-image-preview">{form.image_url ? <img src={form.image_url} alt={form.image_alt || form.name || "Product preview"} /> : <span className="admin-image-empty"><Image size={23} /></span>}</div>
+      <div className="admin-image-upload-copy"><strong>Product image</strong><p>Upload a JPG, PNG, WebP or AVIF image (up to 10 MB).</p><input ref={imageFileInput} className="admin-image-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Choose a product image" onChange={(event) => void uploadImage(event)} /><button ref={uploadButton} type="button" className="admin-outline admin-upload-button" disabled={uploadingImage} onClick={() => imageFileInput.current?.click()}><Image size={16} />{uploadingImage ? "Uploading image…" : form.image_url ? "Change image" : "Upload image"}</button></div>
+    </div>}
     <div className="admin-form-actions"><button type="button" className="admin-outline" onClick={onCancel}>Cancel</button><button className="admin-primary" disabled={busy}>{busy ? "Saving…" : product ? "Update product" : "Save product"}</button></div>
   </form>;
 }
@@ -274,7 +306,7 @@ function ProductEditor({
 export default function AdminPreview() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [active, setActive] = useState("Dashboard");
+  const [active, setActive] = useState("Products");
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -286,6 +318,7 @@ export default function AdminPreview() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showProductForm, setShowProductForm] = useState(false);
+  const [focusProductImage, setFocusProductImage] = useState(false);
   const [dataError, setDataError] = useState("");
   const isLogin = location.pathname === "/admin/login";
   const isHome = active === "Dashboard";
@@ -314,7 +347,7 @@ export default function AdminPreview() {
   }, [isLogin, navigate]);
 
   useEffect(() => {
-    if (!user || !isHome) return;
+    if (!user) return;
     let mounted = true;
     setDataError("");
     fetch("/api/admin/overview")
@@ -326,7 +359,7 @@ export default function AdminPreview() {
       .then((data) => { if (mounted) setOverview(data); })
       .catch((cause) => { if (mounted) setDataError(cause instanceof Error ? cause.message : "Could not load dashboard data."); });
     return () => { mounted = false; };
-  }, [user, isHome]);
+  }, [user]);
 
   async function loadProducts() {
     const response = await fetch("/api/admin/products");
@@ -408,7 +441,7 @@ export default function AdminPreview() {
               <p>{isHome ? "Here’s a clear overview of your website activity." : descriptions[active]}</p>
             </div>
             {active !== "Dashboard" && !["Contact Details", "SEO Settings", "Account Settings"].includes(active) && (
-              <button className="admin-primary" onClick={() => active === "Products" ? (setEditingProduct(null), setShowProductForm(true), setDataError("")) : setDataError("This management form will be available after this section is connected.")}><Plus size={18} /> Add {active === "Customer Inquiries" ? "Inquiry" : active === "Home Page Banners" ? "Banner" : active === "Resources & Downloads" ? "Resource" : active === "Our Customers" ? "Customer" : active === "Product Categories" ? "Category" : active === "Products" ? "Product" : active.slice(0, -1)}</button>
+              <button className="admin-primary" onClick={() => active === "Products" ? (setEditingProduct(null), setFocusProductImage(false), setShowProductForm(true), setDataError("")) : setDataError("This management form will be available after this section is connected.")}><Plus size={18} /> Add {active === "Customer Inquiries" ? "Inquiry" : active === "Home Page Banners" ? "Banner" : active === "Resources & Downloads" ? "Resource" : active === "Our Customers" ? "Customer" : active === "Product Categories" ? "Category" : active === "Products" ? "Product" : active.slice(0, -1)}</button>
             )}
           </div>
 
@@ -445,13 +478,13 @@ export default function AdminPreview() {
             showProductForm ? (
               <section className="admin-panel admin-product-editor-panel">
                 <div className="admin-panel-heading"><div><h2>{editingProduct ? "Edit product" : "Add a product"}</h2><p>Enter confirmed product information. Technical details can be left blank.</p></div></div>
-                <ProductEditor product={editingProduct} categories={categories} onCancel={() => { setShowProductForm(false); setEditingProduct(null); }} onSaved={() => { setShowProductForm(false); setEditingProduct(null); setDataError(""); void loadProducts(); }} />
+                <ProductEditor product={editingProduct} categories={categories} focusImage={focusProductImage} onCancel={() => { setShowProductForm(false); setEditingProduct(null); setFocusProductImage(false); }} onSaved={() => { setShowProductForm(false); setEditingProduct(null); setFocusProductImage(false); setDataError(""); void loadProducts(); }} />
               </section>
             ) : (
               <section className="admin-panel admin-module-panel">
                 <div className="admin-panel-heading"><div><h2>Products overview</h2><p>{products.length} product{products.length === 1 ? "" : "s"} in your catalogue</p></div><div className="admin-module-actions"><label className="admin-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" /></label><select className="admin-category-filter" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="">All categories</option>{categories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}</select></div></div>
                 <div className="admin-table-wrap"><table className="admin-table admin-products-table"><thead><tr><th>Product</th><th>CAS number</th><th>Category</th><th>Visibility</th><th>Actions</th></tr></thead><tbody>
-                  {products.filter((product) => `${product.name} ${product.alternate_name ?? ""} ${product.cas_number ?? ""}`.toLowerCase().includes(search.toLowerCase()) && (!categoryFilter || String(product.category_id ?? "") === categoryFilter)).map((product) => <tr key={product.id}><td><strong>{product.name}</strong>{product.alternate_name && <small>{product.alternate_name}</small>}</td><td>{product.cas_number || "—"}</td><td>{product.category_name || "Uncategorised"}</td><td><span className={`admin-status ${product.is_active ? "closed" : ""}`}>{product.is_active ? "Active" : "Inactive"}</span></td><td><button className="admin-row-action" onClick={() => { setEditingProduct(product); setShowProductForm(true); }}>Edit</button><button className="admin-row-action admin-delete-action" onClick={() => void deleteProduct(product)}>Delete</button></td></tr>)}
+                  {products.filter((product) => `${product.name} ${product.alternate_name ?? ""} ${product.cas_number ?? ""}`.toLowerCase().includes(search.toLowerCase()) && (!categoryFilter || String(product.category_id ?? "") === categoryFilter)).map((product) => <tr key={product.id}><td className="admin-product-name-cell"><span className="admin-product-thumb">{product.image_url ? <img src={product.image_url} alt="" loading="lazy" /> : <Image size={17} aria-hidden="true" />}</span><span><strong>{product.name}</strong>{product.alternate_name && <small>{product.alternate_name}</small>}</span></td><td>{product.cas_number || "—"}</td><td>{product.category_name || "Uncategorised"}</td><td><span className={`admin-status ${product.is_active ? "closed" : ""}`}>{product.is_active ? "Active" : "Inactive"}</span></td><td><button className="admin-row-action admin-image-action" aria-label={`Edit ${product.name} image`} title="Edit product image" onClick={() => { setEditingProduct(product); setFocusProductImage(true); setShowProductForm(true); setDataError(""); }}><Image size={14} /></button><button className="admin-row-action" onClick={() => { setEditingProduct(product); setFocusProductImage(false); setShowProductForm(true); setDataError(""); }}>Edit</button><button className="admin-row-action admin-delete-action" onClick={() => void deleteProduct(product)}>Delete</button></td></tr>)}
                   {!products.length && <tr><td colSpan={5} className="admin-empty-row">No products yet. Add your first product to get started.</td></tr>}
                   {products.length > 0 && !products.some((product) => `${product.name} ${product.alternate_name ?? ""} ${product.cas_number ?? ""}`.toLowerCase().includes(search.toLowerCase()) && (!categoryFilter || String(product.category_id ?? "") === categoryFilter)) && <tr><td colSpan={5} className="admin-empty-row">No products match your search.</td></tr>}
                 </tbody></table></div>

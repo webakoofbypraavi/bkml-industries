@@ -1,14 +1,70 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { LayoutGrid, List, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { Banner, Quote, Photo } from "./shared";
-import { products, notes } from "./content";
-type Product = (typeof products)[number];
-function Lab() {
+import { products } from "./content";
+import { agreedPacking, productDetails, productSummaries } from "./product-details";
+type Product = {
+  name: string;
+  standard: string;
+  cas: string;
+  group: string;
+  path: string;
+  image?: string | undefined;
+  short_description?: string | null;
+  chemical_formula?: string | null;
+  molecular_weight?: string | null;
+  specifications?: string | null;
+  applications?: string | null;
+  packaging?: string | null;
+  image_alt?: string | null;
+  tds_url?: string | null;
+  sds_url?: string | null;
+};
+type CatalogueRow = {
+  name: string;
+  slug: string;
+  alternate_name: string | null;
+  cas_number: string | null;
+  category_name: string | null;
+  image_url: string | null;
+  short_description: string | null;
+  chemical_formula: string | null;
+  molecular_weight: string | null;
+  specifications: string | null;
+  applications: string | null;
+  packaging: string | null;
+  image_alt: string | null;
+  tds_url: string | null;
+  sds_url: string | null;
+};
+function Lab({ p }: { p: Product }) {
+  const variableComposition = [
+    "Xylene",
+    "Tetra Hydro Phthalic Anhydride (THPA)",
+    "Methyltetra Hydro Phthalic Anhydride (MTHPA)",
+    "Hexahydro Phthalic Anhydride (HHPA)",
+    "Spent Sulphuric Acid",
+    "Distilled Solvent",
+  ].includes(p.name);
   return (
     <figure>
-      <Photo id="hero-lab" alt="Illustrative laboratory glassware" />
-      <figcaption>Illustration only · No product photograph</figcaption>
+      {p.image ? (
+        <img
+          className="catalogue-product-image"
+          src={p.image}
+          alt={
+            p.image_alt ||
+            (variableComposition
+              ? `${p.name} product reference image; confirm exact grade and composition`
+              : `${p.name} (${p.standard}) chemical structure illustration`)
+          }
+          loading="lazy"
+        />
+      ) : (
+        <Photo id="hero-lab" alt="Illustrative laboratory glassware" />
+      )}
+      {!p.image && <figcaption>Illustration only · No product photograph</figcaption>}
     </figure>
   );
 }
@@ -27,7 +83,7 @@ function Cards({ items }: { items: Product[] }) {
     <div className="cards">
       {items.map((p) => (
         <article key={p.path}>
-          <Lab />
+          <Lab p={p} />
           <div>
             <h3>
               <Link to={p.path}>{p.name}</Link>
@@ -43,37 +99,162 @@ function Cards({ items }: { items: Product[] }) {
 }
 export default function Catalogue({ path }: { path: string }) {
   const [search, query] = useState(""),
-    [category, filter] = useState(""),
-    [table, toggle] = useState(false);
-  const product = products.find((p) => p.path === path);
+    [category, filter] = useState("");
+  const [catalogue, setCatalogue] = useState<Product[]>(products);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/catalogue")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Database catalogue unavailable.");
+        return (await response.json()) as { products: CatalogueRow[] };
+      })
+      .then(({ products: rows }) => {
+        if (!active) return;
+        setCatalogue(
+          rows.map((row) => ({
+            name: row.name,
+            standard: row.alternate_name || row.name,
+            cas: row.cas_number || "N/A",
+            group: row.category_name || "Other",
+            path: "/products/" + row.slug,
+            image: row.image_url || undefined,
+            short_description: row.short_description,
+            chemical_formula: row.chemical_formula,
+            molecular_weight: row.molecular_weight,
+            specifications: row.specifications,
+            applications: row.applications,
+            packaging: row.packaging,
+            image_alt: row.image_alt,
+            tds_url: row.tds_url,
+            sds_url: row.sds_url,
+          })),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+  const product = catalogue.find((p) => p.path === path);
   if (product) {
     const p = product;
+    const details = productDetails[p.name] ?? {
+      synonyms: [],
+      formula: "",
+      molecularWeight: "",
+      description: "",
+      specifications: [],
+      applications: [],
+      sources: [],
+      confirmation: "",
+    };
+    const specificationRows = p.specifications
+      ? p.specifications
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .map((line, index) => {
+            const separator = line.indexOf(": ");
+            return separator < 0
+              ? ["Specification " + (index + 1), line]
+              : [line.slice(0, separator), line.slice(separator + 2)];
+          })
+      : details.specifications;
+    const applications = p.applications
+      ? p.applications.split(/\r?\n/).filter(Boolean)
+      : details.applications.slice(0, 3);
     return (
       <>
         <Banner title={p.name} detail id="hero-lab" />
         <div className="wrap">
           <section className="pair pad">
-            <Lab />
+            <Lab p={p} />
             <div>
               <div className="eyebrow">Product overview</div>
               <h2>{p.standard}</h2>
-              <strong>CAS {p.cas}</strong>
-              <p>{p.note}</p>
-              {["Technical specifications", "Applications", "Packaging information"].map(
-                (title) => (
-                  <details key={title}>
-                    <summary>{title}</summary>
-                    <p>Available upon request.</p>
-                  </details>
-                ),
-              )}
+              <dl className="product-identity">
+                <div>
+                  <dt>CAS number</dt>
+                  <dd>{p.cas}</dd>
+                </div>
+                <div>
+                  <dt>Molecular formula</dt>
+                  <dd>{p.chemical_formula || details.formula || "Available on request"}</dd>
+                </div>
+                <div>
+                  <dt>Molecular weight</dt>
+                  <dd>{p.molecular_weight || details.molecularWeight || "Available on request"}</dd>
+                </div>
+              </dl>
+              <p className="product-description">
+                {p.short_description ||
+                  productSummaries[p.name] ||
+                  "Contact BKML Industries for product information and availability."}
+              </p>
+              <details>
+                <summary>Technical Specifications</summary>
+                <div className="product-spec-table-wrap">
+                  <table className="product-spec-table">
+                    <tbody>
+                      {specificationRows.map(([label, value]) => (
+                        <tr key={label}>
+                          <th scope="row">{label}</th>
+                          <td>{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+              <details>
+                <summary>Applications</summary>
+                <ul className="product-application-list">
+                  {applications.map((application) => (
+                    <li key={application}>{application}</li>
+                  ))}
+                </ul>
+              </details>
+              <details>
+                <summary>Packaging Information</summary>
+                <p>{p.packaging || agreedPacking}</p>
+              </details>
+              <section className="product-documents" aria-label="Product documents">
+                <h3>Product Documents</h3>
+                <p>Request current product documents from our team.</p>
+                <div className="product-document-actions">
+                  {[
+                    ["TDS", p.tds_url],
+                    ["SDS", p.sds_url],
+                    ["COA", null],
+                  ].map(([document, url]) =>
+                    url ? (
+                      <a
+                        className="product-document-request"
+                        href={url}
+                        key={document}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        View {document}
+                      </a>
+                    ) : (
+                      <Quote
+                        key={document}
+                        subject={p.name}
+                        message={`Request document: ${document} for ${p.name}.`}
+                        children={`Request ${document}`}
+                        style="product-document-request"
+                      />
+                    ),
+                  )}
+                </div>
+              </section>
               <Quote subject={p.name} />
             </div>
           </section>
           <h2>Related Products</h2>
           <Cards
-            items={products
-              .filter((x) => x !== p)
+            items={catalogue
+              .filter((x) => x.path !== p.path)
               .sort((a, b) => Number(b.group === p.group) - Number(a.group === p.group))
               .slice(0, 3)}
           />
@@ -81,18 +262,20 @@ export default function Catalogue({ path }: { path: string }) {
       </>
     );
   }
-  const items = products.filter(
+  const term = search
+    .trim()
+    .toLowerCase()
+    .replace(/^cas\s*/, "");
+  const items = catalogue.filter(
     (p) =>
       (!category || p.group === category) &&
-      [p.name, p.standard, p.cas].some((v) =>
-        v.toLowerCase().includes(search.trim().toLowerCase()),
-      ),
+      [p.name, p.standard, p.cas].some((v) => v.toLowerCase().includes(term)),
   );
   return (
     <>
       <Banner title="Product Catalogue" id="hero-lab" />
       <section className="wrap pad">
-        <div className="between">
+        <div className="catalogue-controls">
           <input
             type="search"
             placeholder="Search by name or CAS number"
@@ -101,7 +284,7 @@ export default function Catalogue({ path }: { path: string }) {
           />
           <select aria-label="Category" onChange={(e) => filter(e.target.value)}>
             <option value="">All categories</option>
-            {Array.from(new Set(products.map((p) => p.group))).map((g) => (
+            {Array.from(new Set(catalogue.map((p) => p.group))).map((g) => (
               <option key={g}>{g}</option>
             ))}
           </select>
@@ -110,48 +293,14 @@ export default function Catalogue({ path }: { path: string }) {
             Download Company Brochure
           </a>
         </div>
-        <div className="actions my-8">
-          <strong className="mr-auto">{items.length} products</strong>
-          <button aria-label="Grid" aria-pressed={!table} onClick={() => toggle(false)}>
-            <LayoutGrid />
-          </button>
-          <button aria-label="Table" aria-pressed={table} onClick={() => toggle(true)}>
-            <List />
-          </button>
+        <div className="catalogue-count">
+          <strong>{items.length} products</strong>
         </div>
         {!items.length ? (
           <p>No matches. Try another name, CAS number or category.</p>
-        ) : table ? (
-          <div className="overflow-auto">
-            <table>
-              <thead>
-                <tr>
-                  {["Product", "Standard chemical name", "CAS number", "Inquiries"].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((p) => (
-                  <tr key={p.path}>
-                    <td>{p.name}</td>
-                    <td>{p.standard}</td>
-                    <td>{p.cas}</td>
-                    <td>
-                      <Links p={p} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         ) : (
           <Cards items={items} />
         )}
-        <h3 className="mt-10">Catalogue notes</h3>
-        {notes.map((n) => (
-          <p key={n}>{n}</p>
-        ))}
       </section>
     </>
   );

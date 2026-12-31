@@ -1,12 +1,23 @@
 ﻿import { createContext, useContext, useState } from "react";
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 import { ArrowUpRight, Phone, Mail, MapPin } from "lucide-react";
 import { address, phones, email, products, site, mapLocationUrl } from "./content";
-export const Inquiry = createContext((subject: string) => {});
-export function Quote({ subject = "", children = "Request a Quote", style = "btn" }) {
+export const Inquiry = createContext((subject: string, message?: string) => {});
+export function Quote({
+  subject = "",
+  children = "Request a Quote",
+  style = "btn",
+  message,
+}: {
+  subject?: string;
+  children?: ReactNode;
+  style?: string;
+  message?: string;
+}) {
   const open = useContext(Inquiry);
   return (
-    <button className={style} onClick={() => open(subject)}>
+    <button className={style} onClick={() => open(subject, message)}>
       {children}
       <ArrowUpRight size={18} />
     </button>
@@ -34,7 +45,10 @@ export function Photo({
   );
 }
 export const maps = "https://maps.google.com/maps?q=" + encodeURIComponent(address);
-export function Contacts({ includeWebsite = false, sequence = "default" }: { includeWebsite?: boolean; sequence?: "default" | "contact" } = {}) {
+export function Contacts({
+  includeWebsite = false,
+  sequence = "default",
+}: { includeWebsite?: boolean; sequence?: "default" | "contact" } = {}) {
   const phoneItems = phones.map((p) => (
     <a key={p} href={"tel:" + p.replace(" ", "")}>
       <Phone />
@@ -79,12 +93,23 @@ export function Contacts({ includeWebsite = false, sequence = "default" }: { inc
           </div>
         </>
       ) : (
-        <>{phoneItems}{emailItem}{websiteItem}{addressItem}</>
+        <>
+          {phoneItems}
+          {emailItem}
+          {websiteItem}
+          {addressItem}
+        </>
       )}
     </div>
   );
 }
-export function Form({ subject = "" }) {
+export function Form({
+  subject = "",
+  initialRequirements = "",
+}: {
+  subject?: string;
+  initialRequirements?: string;
+}) {
   const [status, set] = useState("");
   const product = products.find((p) => p.name === subject);
   const endpoint = import.meta.env["VITE_INQUIRY_ENDPOINT"];
@@ -147,7 +172,13 @@ export function Form({ subject = "" }) {
       </label>
       <label>
         Required Quantity
-        <input name="Quantity" type="number" min=".001" step="any" required />
+        <input
+          name="Quantity"
+          type="number"
+          min=".001"
+          step="any"
+          required={!initialRequirements}
+        />
       </label>
       <label>
         Unit
@@ -159,11 +190,15 @@ export function Form({ subject = "" }) {
       </label>
       <label className="wide">
         Delivery Location
-        <input name="Delivery Location" required pattern=".*\S.*" />
+        <input name="Delivery Location" required={!initialRequirements} pattern=".*\S.*" />
       </label>
       <label className="wide">
         Additional Requirements
-        <textarea name="Requirements" maxLength={700} defaultValue={product ? "" : subject} />
+        <textarea
+          name="Requirements"
+          maxLength={700}
+          defaultValue={initialRequirements || (product ? "" : subject)}
+        />
       </label>
       <label className="wide">
         <input name="Consent" type="checkbox" required /> I agree to be contacted about this

@@ -6,6 +6,8 @@
   ["1,3,5 Trioxane", "1,3,5-Trioxane", "110-88-3"],
   ["2,3 Xylidine", "2,3-Dimethylaniline", "87-59-2"],
   ["2,6 Xylidine", "2,6-Dimethylaniline", "87-62-7"],
+  ["Xylene", "Xylene (isomer mixture)", "1330-20-7"],
+  ["Toluene", "Toluene", "108-88-3"],
   ["Tetra Hydro Phthalic Anhydride (THPA)", "Tetrahydrophthalic anhydride", "85-43-8"],
   [
     "Methyltetra Hydro Phthalic Anhydride (MTHPA)",

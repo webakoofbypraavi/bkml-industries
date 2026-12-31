@@ -1,4 +1,5 @@
 ﻿import { rows } from "./data";
+import { productDetails } from "./product-details";
 export const nav = [
   "Home",
   "About Us",
@@ -68,18 +69,41 @@ export const notes = [
   "Spent Sulphuric Acid uses the CAS number of sulfuric acid.",
   "Distilled Solvent is a generic term. No CAS number applies as listed.",
 ];
+const productImages: Record<string, string> = {
+  "1 Methyl Imidazole": "/01-1-methyl-imidazole.webp",
+  "2 Methyl Imidazole": "/02-2-methyl-imidazole.webp",
+  "4 Methyl Imidazole": "/03-4-methyl-imidazole.webp",
+  "2 Ethyl 4 Methyl Imidazole": "/04-2-ethyl-4-methyl-imidazole.webp",
+  "1,3,5 Trioxane": "/05-1-3-5-trioxane.webp",
+  "2,3 Xylidine": "/06-2-3-xylidine.webp",
+  "2,6 Xylidine": "/07-2-6-xylidine.webp",
+  "Tetra Hydro Phthalic Anhydride (THPA)": "/08-thpa.webp",
+  "Methyltetra Hydro Phthalic Anhydride (MTHPA)": "/09-mthpa.webp",
+  "Hexahydro Phthalic Anhydride (HHPA)": "/10-hhpa.webp",
+  "Lactic Acid": "/11-lactic-acid.webp",
+  "PEG 200": "/12-peg-200.webp",
+  "PEG 400": "/13-peg-400.webp",
+  "Spent Sulphuric Acid": "/14-spent-sulphuric-acid.webp",
+  "Distilled Solvent": "/15-distilled-solvent.webp",
+  Xylene: "/xylene.webp",
+  Toluene: "/toluene.webp",
+};
 export const products = rows.map((r) => {
   const name = r[0]!,
     standard = r[1]!,
     cas = r[2]!.replaceAll("*", "");
-  const group = ["Imidazole", "Xylidine", "Anhydride", "PEG", "Acid", "Trioxane", "Solvent"].find(
-    (g) => name.includes(g),
-  )!;
+  const group =
+    name === "Xylene" || name === "Toluene"
+      ? "Solvent"
+      : ["Imidazole", "Xylidine", "Anhydride", "PEG", "Acid", "Trioxane", "Solvent"].find((g) =>
+          name.includes(g),
+        )!;
   return {
     name,
     standard,
     cas,
     group,
+    image: productImages[name],
     path: "/products/" + name.toLowerCase().replace(/[(),]/g, "").replaceAll(" ", "-"),
     note: notes[["MTHPA", "PEG", "Spent", "Distilled"].findIndex((g) => name.includes(g))],
   };
@@ -90,27 +114,26 @@ export function meta(path: string) {
   const p = products.find((p) => p.path === path),
     i = paths.indexOf(path),
     label = p?.name || nav[i] || "Page unavailable";
-  const description = p
-    ? p.standard +
-      " • " +
-      (p.cas === "N/A" ? "Generic solvent listing" : "CAS " + p.cas) +
-      ". " +
-      (p.note || "") +
-      " Request a supply quote from BKML Industries."
-    : [
-        "Industrial and specialty chemical supply for pharmaceutical, agrochemical, manufacturing and research teams in India.",
-        "Learn how BKML Industries coordinates sourcing and delivery from Satara, Maharashtra.",
-        "Search our industrial and specialty chemical catalogue by name or CAS number and request a quote.",
-        "Explore chemical sourcing, bulk supply, packing and dispatch coordination.",
-        "Explore the four industries served by BKML Industries, from pharmaceuticals to R&D.",
-        "Contact our Satara office for product availability, pricing and delivery enquiries.",
-        "Draft privacy policy for business inquiries to BKML Industries.",
-        "Draft terms for using the BKML Industries website and chemical catalogue.",
-      ][i] || label;
+  const detail = p ? productDetails[p.name] : undefined;
+  const description =
+    p && detail
+      ? `${detail.description.slice(0, 154).replace(/\s+\S*$/, "")}… Request a quote from BKML Industries.`
+      : [
+          "Industrial and specialty chemical supply for pharmaceutical, agrochemical, manufacturing and research teams in India.",
+          "Learn how BKML Industries coordinates sourcing and delivery from Satara, Maharashtra.",
+          "Search our industrial and specialty chemical catalogue by name or CAS number and request a quote.",
+          "Explore chemical sourcing, bulk supply, packing and dispatch coordination.",
+          "Explore the four industries served by BKML Industries, from pharmaceuticals to R&D.",
+          "Contact our Satara office for product availability, pricing and delivery enquiries.",
+          "Draft privacy policy for business inquiries to BKML Industries.",
+          "Draft terms for using the BKML Industries website and chemical catalogue.",
+        ][i] || label;
   const crumbs = ["Home", ...(p ? ["Products"] : []), ...(i === 0 ? [] : [label])];
   const url = site + path;
   return {
-    title: (i === 0 ? "Industrial & Specialty Chemical Supplier" : label) + " | BKML Industries",
+    title: p
+      ? `${label} | CAS ${p.cas} | BKML Industries`
+      : (i === 0 ? "Industrial & Specialty Chemical Supplier" : label) + " | BKML Industries",
     description,
     url,
     schema: {
@@ -134,8 +157,27 @@ export function meta(path: string) {
             item: j === 0 ? site + "/" : name === "Products" ? site + "/products" : url,
           })),
         },
-        ...(p
-          ? [{ "@type": "Product", name: p.name, alternateName: p.standard, url, description }]
+        ...(p && detail
+          ? [
+              {
+                "@type": "Product",
+                name: p.name,
+                alternateName: detail.synonyms,
+                category: p.group,
+                image: site + p.image,
+                url,
+                description,
+                additionalProperty: [
+                  { "@type": "PropertyValue", name: "CAS number", value: p.cas },
+                  { "@type": "PropertyValue", name: "Molecular formula", value: detail.formula },
+                  {
+                    "@type": "PropertyValue",
+                    name: "Molecular weight",
+                    value: detail.molecularWeight,
+                  },
+                ],
+              },
+            ]
           : []),
       ],
     },
