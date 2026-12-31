@@ -38,7 +38,7 @@ type CatalogueRow = {
   tds_url: string | null;
   sds_url: string | null;
 };
-function Lab({ p }: { p: Product }) {
+function Lab({ p, clickable = false }: { p: Product; clickable?: boolean }) {
   const variableComposition = [
     "Xylene",
     "Tetra Hydro Phthalic Anhydride (THPA)",
@@ -47,23 +47,24 @@ function Lab({ p }: { p: Product }) {
     "Spent Sulphuric Acid",
     "Distilled Solvent",
   ].includes(p.name);
+  const image = p.image ? (
+    <img
+      className="catalogue-product-image"
+      src={p.image}
+      alt={
+        p.image_alt ||
+        (variableComposition
+          ? `${p.name} product reference image; confirm exact grade and composition`
+          : `${p.name} (${p.standard}) chemical structure illustration`)
+      }
+      loading="lazy"
+    />
+  ) : (
+    <Photo id="hero-lab" alt="Illustrative laboratory glassware" />
+  );
   return (
     <figure>
-      {p.image ? (
-        <img
-          className="catalogue-product-image"
-          src={p.image}
-          alt={
-            p.image_alt ||
-            (variableComposition
-              ? `${p.name} product reference image; confirm exact grade and composition`
-              : `${p.name} (${p.standard}) chemical structure illustration`)
-          }
-          loading="lazy"
-        />
-      ) : (
-        <Photo id="hero-lab" alt="Illustrative laboratory glassware" />
-      )}
+      {clickable ? <Link className="catalogue-image-link" to={p.path} aria-label={`View ${p.name} product details`}>{image}</Link> : image}
       {!p.image && <figcaption>Illustration only · No product photograph</figcaption>}
     </figure>
   );
@@ -83,7 +84,7 @@ function Cards({ items }: { items: Product[] }) {
     <div className="cards">
       {items.map((p) => (
         <article key={p.path}>
-          <Lab p={p} />
+          <Lab p={p} clickable />
           <div>
             <h3>
               <Link to={p.path}>{p.name}</Link>
